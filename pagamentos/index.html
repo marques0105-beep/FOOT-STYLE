@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>FootStyle - Pagamento</title>
+</head>
+<body>
+    <h1>FootStyle - Pagamento</h1>
+    <p>Pagamento simulado, não é preciso cartão.</p>
+
+    <form onsubmit="pagar(event)">
+        <input id="encomenda" placeholder="ID da encomenda" size="30" required>
+        <button>Pagar</button>
+    </form>
+    <p id="mensagem"></p>
+
+    <script>
+        // O link "Pagar" da página de Encomendas já traz o ID preenchido
+        document.getElementById("encomenda").value =
+            new URLSearchParams(location.search).get("encomenda") || "";
+
+        async function pagar(evento) {
+            evento.preventDefault();
+            const resposta = await fetch("/pagamentos", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({encomenda_id: document.getElementById("encomenda").value}),
+            });
+            const corpo = await resposta.json();
+            document.getElementById("mensagem").textContent =
+                corpo.erro || corpo.mensagem + " (" + corpo.valor + " €)";
+        }
+    </script>
+</body>
+</html>
