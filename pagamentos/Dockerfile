@@ -1,13 +1,9 @@
-FROM python:3.12-slim
+FROM python:3.12
 
-WORKDIR /app
+RUN pip install flask pymongo requests
 
-COPY requirements.txt .
+COPY main.py /main.py
 
-RUN pip install --no-cache-dir -r requirements.txt
+COPY templates /templates
 
-COPY main.py .
-
-EXPOSE 5000
-
-CMD ["python", "main.py"]
+CMD ["python", "/main.py"]
