@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>FootStyle - Conta</title>
+</head>
+<body>
+    <h1>FootStyle - Conta</h1>
+
+    <h2>Registar</h2>
+    <form onsubmit="enviar(event, '/registar')">
+        <input name="nome" placeholder="Nome" required>
+        <input name="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button>Criar conta</button>
+    </form>
+
+    <h2>Entrar</h2>
+    <form onsubmit="enviar(event, '/login')">
+        <input name="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button>Entrar</button>
+    </form>
+
+    <p id="mensagem"></p>
+
+    <script>
+        async function enviar(evento, url) {
+            evento.preventDefault();
+            const dados = Object.fromEntries(new FormData(evento.target));
+            const resposta = await fetch(url, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(dados),
+            });
+            const corpo = await resposta.json();
+            if (corpo.token) localStorage.setItem("token", corpo.token);
+            document.getElementById("mensagem").textContent =
+                corpo.erro || (corpo.token ? "Login efetuado" : corpo.mensagem);
+        }
+    </script>
+</body>
+</html>
