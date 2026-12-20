@@ -10,25 +10,49 @@
 services:
   api-produtos:
     build: ./produtos
+    scale: 1
+    environment:
+      MONGO_URI: mongodb://mongo:27017/
     ports:
-      - "5001:5000"
+      - target: 5000
+        published: "5001"
 
   api-encomendas:
     build: ./encomendas
+    scale: 1
+    environment:
+      MONGO_URI: mongodb://mongo:27017/
     ports:
-      - "5002:5000"
-
-  api-utilizadores:
-    build: ./utilizadores
-    ports:
-      - "5003:5000"
+      - target: 5000
+        published: "5002"
 
   api-pagamentos:
     build: ./pagamentos
+    scale: 1
+    environment:
+      MONGO_URI: mongodb://mongo:27017/
     ports:
-      - "5004:5000"
+      - target: 5000
+        published: "5012"
 
+  api-utilizadores:
+    build: ./utilizadores
+    scale: 1
+    environment:
+      MONGO_URI: mongodb://mongo:27017/
+    ports:
+      - target: 5000
+        published: "5013"
 
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "127.0.0.1:27018:27017"
+
+volumes:
+  mongo_data:
 
 
 
