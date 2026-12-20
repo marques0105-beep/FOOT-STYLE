@@ -1,11 +1,7 @@
-FROM python:3.12-slim
+FROM python:3.12
 
-WORKDIR /app
+RUN pip install flask requests pymongo
 
-RUN pip install flask requests
+COPY main.py /main.py
 
-COPY main.py .
-
-EXPOSE 5000
-
-CMD ["python", "main.py"]
+CMD ["python", "/main.py"]
