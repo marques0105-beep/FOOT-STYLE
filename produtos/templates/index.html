@@ -1,45 +1,21 @@
-
 <!DOCTYPE html>
 <html lang="pt">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FOOT STYLE - Catálogo</title>
+    <title>FootStyle - Catálogo</title>
 </head>
-
 <body>
-
-    <h1>Catálogo de Sapatilhas</h1>
-
+    <h1>FootStyle - Catálogo</h1>
     <ul>
-        {% for produto in produtos %}
-
-            <li>
-
-                <strong>
-                    {{ produto.marca }} - {{ produto.modelo }}
-                </strong>
-
-                ({{ produto.preco }}€)
-
-                <ul>
-
-                    {% for tamanho, quantidade in produto.stocks.items() %}
-
-                        <li>
-                            Tamanho {{ tamanho }}:
-                            {{ quantidade }} disponíveis
-                        </li>
-
-                    {% endfor %}
-
-                </ul>
-
-            </li>
-
+        {% for p in produtos %}
+        <li>
+            {{ p.nome }} - {{ p.preco }} €<br>
+            Stock:
+            {% for tamanho, qtd in p.tamanhos.items() %}
+                {{ tamanho }}: {{ qtd }}{% if not loop.last %} |{% endif %}
+            {% endfor %}
+        </li>
         {% endfor %}
     </ul>
-
 </body>
 </html>
