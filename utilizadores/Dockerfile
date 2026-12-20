@@ -1,13 +1,11 @@
-FROM python:3.12-slim
+FROM python:3.12
 
-WORKDIR /app
+RUN pip install flask pymongo requests jwt werkzeug
 
-COPY requirements.txt .
+COPY main.py /main.py
 
-RUN pip install 
+COPY templates /templates
 
-COPY main.py .
+CMD ["python", "/main.py"]
 
-EXPOSE 5000
 
-CMD ["python", "main.py"]
