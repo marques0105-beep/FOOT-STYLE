@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>FootStyle - Encomendas</title>
+</head>
+<body>
+    <h1>FootStyle - Encomendas</h1>
+    <p>Ainda não tem sessão? Faça login em <a href="http://localhost:5013">localhost:5004</a>.</p>
+
+    <h2>Nova encomenda</h2>
+    <form onsubmit="criar(event)">
+        <select name="produto_id">
+            {% for p in produtos %}
+            <option value="{{ p.id }}">{{ p.nome }} - {{ p.preco }} €</option>
+            {% endfor %}
+        </select>
+        <input name="tamanho" placeholder="Tamanho (ex: 42)" required>
+        <input name="quantidade" type="number" value="1" min="1">
+        <button>Encomendar</button>
+    </form>
+    <p id="mensagem"></p>
+
+    <h2>As minhas encomendas</h2>
+    <ul id="lista"></ul>
+
+    <script>
+        function token() {
+            const cookie = document.cookie.split("; ").find(c => c.startsWith("token="));
+            return cookie ? cookie.slice(6) : "";
+        }
+
+        async function criar(evento) {
+            evento.preventDefault();
+            const dados = Object.fromEntries(new FormData(evento.target));
+            dados.produto_id = Number(dados.produto_id);
+            dados.quantidade = Number(dados.quantidade);
+            const resposta = await fetch("/encomendas", {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token()},
+                body: JSON.stringify(dados),
+            });
+            const corpo = await resposta.json();
+            document.getElementById("mensagem").textContent =
+                corpo.erro || "Encomenda criada (total " + corpo.total + " €)";
+            listar();
+        }
+
+        async function listar() {
+            const resposta = await fetch("/encomendas", {headers: {"Authorization": "Bearer " + token()}});
+            const lista = document.getElementById("lista");
+            lista.innerHTML = "";
+            if (!resposta.ok) return;
+            for (const e of await resposta.json()) {
+                lista.innerHTML += "<li>Produto " + e.produto_id + ", tamanho " + e.tamanho +
+                    " x" + e.quantidade + " - " + e.total + " € - " + e.estado + "</li>";
+            }
+        }
+        listar();
+    </script>
+</body>
+</html>
