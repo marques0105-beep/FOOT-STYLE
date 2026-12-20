@@ -1,84 +1,69 @@
-from flask import Flask, jsonify, render_template
+import os
+from flask import Flask, render_template, request
+from pymongo import MongoClient
 
-# Inicializa a aplicação Flask
 app = Flask(__name__)
+uri = os.getenv("MONGO_URI", "mongodb://mongo:27017/")
+cliente = MongoClient(uri, serverSelectionTimeoutMS=3000)
+colecao = cliente["FootStyle"]["produtos"]
 
-# Catálogo simulado com marcas, modelos, tamanhos e stock
-produtos = [
-    {
-        "id": 1,
-        "marca": "Nike",
-        "modelo": "Air Force 1",
-        "preco": 99.99,
-        "stocks": {
-            "40": 5,
-            "41": 10,
-            "42": 2
-        }
-    },
-    {
-        "id": 2,
-        "marca": "Adidas",
-        "modelo": "Superstar",
-        "preco": 89.99,
-        "stocks": {
-            "39": 4,
-            "41": 8,
-            "42": 6
-        }
-    }
-]
+# Dados iniciais (só se a coleção estiver vazia).
+# "tamanhos" guarda o stock: {"42": 5} = 5 pares do tamanho 42.
+if colecao.count_documents({}) == 0:
+    colecao.insert_many([
+        {"_id": 1, "nome": "Nike Air Zoom Pegasus", "preco": 129.99,
+         "tamanhos": {"40": 6, "41": 3, "42": 5, "43": 2}},
+        {"_id": 2, "nome": "Adidas Ultraboost", "preco": 149.90,
+         "tamanhos": {"40": 5, "42": 8, "43": 4}},
+        {"_id": 3, "nome": "New Balance 574", "preco": 99.00,
+         "tamanhos": {"41": 7, "42": 0, "43": 6}},
+    ])
 
 
-# Rota API para listar todos os produtos
+def obter_produtos():
+    produtos = []
+    for p in colecao.find():
+        p["id"] = p.pop("_id")
+        produtos.append(p)
+    return produtos
+
+
 @app.get("/produtos")
 def listar_produtos():
-    return jsonify(produtos)
+    return obter_produtos()
 
 
-# Rota API para consultar um produto pelo ID
-@app.get("/produtos/<int:produto_id>")
-def obter_produto(produto_id):
+@app.get("/produtos/<int:produto_id>/disponibilidade")
+def disponibilidade(produto_id):
+    # Exemplo: /produtos/1/disponibilidade?tamanho=42
+    tamanho = request.args.get("tamanho", "")
+    produto = colecao.find_one({"_id": produto_id})
+    if produto is None:
+        return {"erro": "Produto não encontrado"}, 404
+    quantidade = produto["tamanhos"].get(tamanho, 0)
+    return {"quantidade": quantidade, "disponivel": quantidade > 0, "preco": produto["preco"]}
 
-    produto = next(
-        (p for p in produtos if p["id"] == produto_id),
-        None
+
+@app.post("/produtos/<int:produto_id>/abater")
+def abater_stock(produto_id):
+    # Corpo: {"tamanho": "42", "quantidade": 1}
+    dados = request.get_json()
+    tamanho = dados["tamanho"]
+    quantidade = dados["quantidade"]
+    # O filtro e o $inc ficam na mesma operação: só abate se houver stock suficiente.
+    produto = colecao.find_one_and_update(
+        {"_id": produto_id, "tamanhos." + tamanho: {"$gte": quantidade}},
+        {"$inc": {"tamanhos." + tamanho: -quantidade}},
     )
-
-    if not produto:
-        return jsonify({"erro": "Produto não encontrado"}), 404
-
-    return jsonify(produto)
+    if produto is None:
+        return {"erro": "Stock insuficiente"}, 409
+    return {"mensagem": "Stock atualizado"}
 
 
-# Rota API para consultar stock de um tamanho específico
-@app.get("/produtos/<int:produto_id>/stock/<int:tamanho>")
-def consultar_stock(produto_id, tamanho):
-
-    produto = next(
-        (p for p in produtos if p["id"] == produto_id),
-        None
-    )
-
-    if not produto:
-        return jsonify({"erro": "Produto não encontrado"}), 404
-
-    quantidade = produto["stocks"].get(str(tamanho), 0)
-
-    return jsonify({
-        "produto": produto["modelo"],
-        "tamanho": tamanho,
-        "stock": quantidade,
-        "disponivel": quantidade > 0
-    })
-
-
-# Rota para apresentar a página principal
 @app.get("/")
 def pagina_inicial():
-    return render_template("index.html", produtos=produtos)
+    return render_template("index.html", produtos=obter_produtos())
 
 
-# Inicia o servidor Flask
 if __name__ == "__main__":
     app.run(host="0.0.0.0")
